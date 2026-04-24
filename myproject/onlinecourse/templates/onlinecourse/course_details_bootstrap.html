@@ -1,0 +1,126 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ course.name }}</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .course-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 0; }
+        .card { border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .question-card { border-left: 4px solid #667eea; }
+        .choice-item { padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; background: #f1f3f5; transition: background 0.2s; }
+        .choice-item:hover { background: #e2e6ea; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <a class="navbar-brand" href="{% url 'onlinecourse:index' %}">OnlineCourse</a>
+    <div class="ml-auto">
+        {% if user.is_authenticated %}
+            <span class="navbar-text text-white mr-3">Hello, {{ user.first_name }}</span>
+            <a class="btn btn-outline-light btn-sm" href="{% url 'onlinecourse:logout' %}">Logout</a>
+        {% else %}
+            <a class="btn btn-outline-light btn-sm mr-2" href="{% url 'onlinecourse:login' %}">Login</a>
+            <a class="btn btn-light btn-sm" href="{% url 'onlinecourse:registration' %}">Register</a>
+        {% endif %}
+    </div>
+</nav>
+
+<!-- Course Header -->
+<div class="course-header">
+    <div class="container">
+        <h1 class="display-4 font-weight-bold">{{ course.name }}</h1>
+        <p class="lead">{{ course.description }}</p>
+        <p><strong>Published:</strong> {{ course.pub_date }}</p>
+    </div>
+</div>
+
+<div class="container mt-4">
+    <div class="row">
+
+        <!-- Lessons Section -->
+        <div class="col-md-5 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-book"></i> Lessons</h4>
+                </div>
+                <div class="card-body p-0">
+                    {% if course.lesson_set.all %}
+                        <ul class="list-group list-group-flush">
+                            {% for lesson in course.lesson_set.all %}
+                            <li class="list-group-item">
+                                <h6 class="font-weight-bold text-primary">Lesson {{ lesson.order }}: {{ lesson.title }}</h6>
+                                <p class="mb-0 text-muted small">{{ lesson.content }}</p>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="p-3 text-muted">No lessons available yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Exam Section -->
+        <div class="col-md-7 mb-4">
+            {% if user.is_authenticated %}
+                {% if course.question_set.all %}
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h4 class="mb-0">📝 Course Exam</h4>
+                    </div>
+                    <div class="card-body">
+                        <form action="{% url 'onlinecourse:submit' course.id %}" method="post">
+                            {% csrf_token %}
+                            {% for question in course.question_set.all %}
+                            <div class="card mb-3 question-card">
+                                <div class="card-body">
+                                    <h6 class="font-weight-bold">Q{{ forloop.counter }}. {{ question.content }}
+                                        <span class="badge badge-info float-right">{{ question.grade }} pt{% if question.grade > 1 %}s{% endif %}</span>
+                                    </h6>
+                                    {% for choice in question.choice_set.all %}
+                                    <div class="choice-item">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox"
+                                                   name="choice_{{ question.id }}"
+                                                   value="{{ choice.id }}"
+                                                   id="choice_{{ choice.id }}">
+                                            <label class="form-check-label" for="choice_{{ choice.id }}">
+                                                {{ choice.content }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                            <div class="text-center mt-3">
+                                <button type="submit" class="btn btn-success btn-lg px-5">
+                                    Submit Exam 🚀
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info">No exam questions available for this course yet.</div>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-warning text-center">
+                    <h5>Please <a href="{% url 'onlinecourse:login' %}">login</a> to take the exam.</h5>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+    <a href="{% url 'onlinecourse:index' %}" class="btn btn-secondary mb-4">← Back to Courses</a>
+</div>
+
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
